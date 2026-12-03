@@ -44,10 +44,44 @@ jobs:
           path: project/app/build/outputs/apk/debug/*.apk
           
 
-      - name: Generate Debug Keystore
+name: Build VaultNote APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vaultnote (1).zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Extract project
         run: |
+          unzip -q "vaultnote (1).zip" -d project
+
+      - name: Generate Keystore and Build APK
+        run: |
+          cd project
+
           keytool -genkeypair -v \
-            -keystore project/debug.keystore \
+            -keystore debug.keystore \
             -storepass android \
             -alias androiddebugkey \
             -keypass android \
@@ -55,4 +89,14 @@ jobs:
             -keysize 2048 \
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-            
+
+          test -f debug.keystore
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VaultNote-APK
+          path: project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
